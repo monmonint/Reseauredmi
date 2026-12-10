@@ -53,7 +53,7 @@ object ModeReport {
         }
         val preferred = report.int("preferred")
         if (preferred != null && preferred >= 0) {
-            return if (preferred == mode.ril) Level.CONFIRMED else Level.FAILED
+            return if (rilMatches(preferred, mode)) Level.CONFIRMED else Level.FAILED
         }
         if (report.flag("set_allowed") == true ||
             report.flag("set_preferred") == true ||
@@ -61,7 +61,8 @@ object ModeReport {
         ) {
             return Level.CONFIRMED
         }
-        if (report.flag("settings_put") == true && report.int("settings") == mode.ril) {
+        val written = report.int("settings")
+        if (report.flag("settings_put") == true && written != null && rilMatches(written, mode)) {
             return Level.SENT
         }
         return Level.FAILED
@@ -84,12 +85,16 @@ object ModeReport {
                 else -> null
             }
         }
-        return when (report.int("preferred")) {
-            ForcedMode.WCDMA.ril -> ForcedMode.WCDMA
-            ForcedMode.LTE.ril -> ForcedMode.LTE
+        val preferred = report.int("preferred") ?: return null
+        return when {
+            preferred == ForcedMode.WCDMA.ril -> ForcedMode.WCDMA
+            preferred in NetworkBits.LTE_RIL_MODES -> ForcedMode.LTE
             else -> null
         }
     }
+
+    fun rilMatches(ril: Int, mode: ForcedMode): Boolean =
+        if (mode == ForcedMode.LTE) ril in NetworkBits.LTE_RIL_MODES else ril == mode.ril
 
     fun maskMatches(mask: Long, mode: ForcedMode): Boolean {
         val lte = mask.has(NetworkBits.LTE) || mask.has(NetworkBits.LTE_CA)

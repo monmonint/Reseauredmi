@@ -59,8 +59,7 @@ class NetworkUserService() : INetworkModeService.Stub() {
         note("uid=${Process.myUid()} sub=$subId slot=$slotIndex mutate=$mutate")
 
         if (mutate) {
-            val known = (rilMode == ForcedMode.WCDMA.ril && bitmask == ForcedMode.WCDMA.mask) ||
-                (rilMode == ForcedMode.LTE.ril && bitmask == ForcedMode.LTE.mask)
+            val known = ForcedMode.known(rilMode, bitmask)
             if (!known) {
                 field("error", "mode")
                 note("mode refusé ril=$rilMode mask=$bitmask")

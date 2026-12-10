@@ -34,6 +34,29 @@ class MainActivity : AppCompatActivity() {
         }
     }
 
+    private val appPicker = registerForActivityResult(
+        ActivityResultContracts.StartActivityForResult(),
+    ) { result ->
+        if (result.resultCode == RESULT_OK) {
+            offline.onPicked(result.data?.getStringExtra(AppPickerActivity.EXTRA_PACKAGE))
+        }
+    }
+
+    private val offline: OfflineSection by lazy {
+        OfflineSection(
+            this,
+            binding,
+            appPicker,
+            onNeedsSetup = {
+                renderAdb()
+                dialog(R.string.adb_needed_title, R.string.adb_needed_body) {
+                    startActivity(Intent(this, AdbSetupActivity::class.java))
+                }
+            },
+            onDetails = { log -> binding.detailsText.text = log },
+        )
+    }
+
     private val phonePermission = registerForActivityResult(
         ActivityResultContracts.RequestPermission(),
     ) {
@@ -70,6 +93,14 @@ class MainActivity : AppCompatActivity() {
         binding.bootCheck.setOnCheckedChangeListener { _, checked ->
             Prefs.setReapplyOnBoot(this, checked)
         }
+        binding.allow5gCheck.isChecked = Prefs.allow5g(this)
+        binding.allow5gCheck.setOnCheckedChangeListener { _, checked ->
+            Prefs.setAllow5g(this, checked)
+            renderSub4g()
+            renderPreference(highlighted)
+        }
+        renderSub4g()
+        offline.bind()
         binding.card3g.setOnClickListener { apply(ForcedMode.WCDMA) }
         binding.card4g.setOnClickListener { apply(ForcedMode.LTE) }
         binding.adbSetupButton.setOnClickListener {
@@ -102,6 +133,11 @@ class MainActivity : AppCompatActivity() {
         renderAdb()
         renderShizuku()
         refreshPreference()
+        offline.refresh()
+    }
+
+    private fun renderSub4g() {
+        binding.sub4g.setText(if (Prefs.allow5g(this)) R.string.sub_4g_5g else R.string.sub_4g)
     }
 
     override fun onStop() {
@@ -180,6 +216,8 @@ class MainActivity : AppCompatActivity() {
             outcome.needsSetup -> outcome.detail
             outcome.level == ModeReport.Level.CONFIRMED && outcome.mode == ForcedMode.WCDMA ->
                 getString(R.string.status_confirmed_3g)
+            outcome.level == ModeReport.Level.CONFIRMED && Prefs.allow5g(this) ->
+                getString(R.string.status_confirmed_4g_5g)
             outcome.level == ModeReport.Level.CONFIRMED -> getString(R.string.status_confirmed_4g)
             outcome.level == ModeReport.Level.SENT -> getString(R.string.status_sent)
             else -> getString(R.string.status_failed)
@@ -232,7 +270,7 @@ class MainActivity : AppCompatActivity() {
     private fun renderPreference(mode: ForcedMode?) {
         binding.preferenceLine.text = when (mode) {
             ForcedMode.WCDMA -> getString(R.string.preference_3g)
-            ForcedMode.LTE -> getString(R.string.preference_4g)
+            ForcedMode.LTE -> getString(if (Prefs.allow5g(this)) R.string.preference_4g_5g else R.string.preference_4g)
             null -> getString(R.string.preference_unknown)
         }
     }

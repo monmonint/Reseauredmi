@@ -14,6 +14,11 @@
         <package android:name="moe.shizuku.privileged.api" />
         <package android:name="com.android.phone" />
         <package android:name="com.android.settings" />
+        <!-- Liste des applis lançables pour « Applis hors connexion », sans QUERY_ALL_PACKAGES. -->
+        <intent>
+            <action android:name="android.intent.action.MAIN" />
+            <category android:name="android.intent.category.LAUNCHER" />
+        </intent>
     </queries>
 
     <application
@@ -43,6 +48,11 @@
                 <category android:name="android.intent.category.LAUNCHER" />
             </intent-filter>
         </activity>
+
+        <activity
+            android:name=".AppPickerActivity"
+            android:exported="false"
+            android:windowSoftInputMode="adjustResize" />
 
         <activity
             android:name=".AdbSetupActivity"

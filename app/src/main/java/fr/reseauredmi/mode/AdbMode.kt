@@ -222,9 +222,10 @@ object AdbMode {
         val probe = session.exec(PhoneCommands.probe())
         if (!AdbReport.probeOk(probe)) throw AdbUnavailable("Le shell local n’a pas répondu.")
         val grant = session.exec(PhoneCommands.grantReadPhoneState(context.packageName))
-        val setOutput = session.exec(PhoneCommands.setAllowed(slotIndex, mode.mask))
+        val target = mode.target(Prefs.allow5g(context))
+        val setOutput = session.exec(PhoneCommands.setAllowed(slotIndex, target.mask))
         val settingPuts = PhoneCommands.settingKeys(subId).map { key ->
-            session.exec(PhoneCommands.putSetting(key, mode.ril))
+            session.exec(PhoneCommands.putSetting(key, target.ril))
         }
         val getOutput = session.exec(PhoneCommands.getAllowed(slotIndex))
         val settingGet = session.exec(PhoneCommands.getSetting(PhoneCommands.settingKeys(subId).last()))
@@ -236,7 +237,7 @@ object AdbMode {
         return Attempt.Offline(message)
     }
 
-    private fun french(error: Throwable): String {
+    internal fun french(error: Throwable): String {
         if (error is AdbUnavailable) return error.message ?: "Accès local indisponible."
         var current: Throwable? = error
         while (current != null) {

@@ -16,7 +16,8 @@ object ShizukuModeClient {
 
     fun apply(context: Context, subId: Int, slotIndex: Int, mode: ForcedMode): String {
         return call(context) { binder ->
-            binder.apply(subId, slotIndex, mode.ril, mode.mask, context.packageName)
+            val target = mode.target(Prefs.allow5g(context))
+            binder.apply(subId, slotIndex, target.ril, target.mask, context.packageName)
         }
     }
 
